@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Urja Meter Ops — Grid Intelligence Dashboard</title>
+  <meta name="description" content="Flock Energy — Clean, modern analytics dashboard for Urja Meter Ops smart meter data." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">⚡</div>
+    <div class="brand-text">
+      <span class="brand-name">Urja Ops</span>
+      <span class="brand-sub">Grid Intelligence</span>
+    </div>
+  </div>
+
+  <ul class="nav-list">
+    <li><a href="#" class="nav-item active" data-view="overview" id="nav-overview">
+      <span class="nav-icon">📊</span><span>Overview</span>
+    </a></li>
+    <li><a href="#" class="nav-item" data-view="meters" id="nav-meters">
+      <span class="nav-icon">🔌</span><span>Meters</span>
+    </a></li>
+    <li><a href="#" class="nav-item" data-view="consumption" id="nav-consumption">
+      <span class="nav-icon">📈</span><span>Consumption</span>
+    </a></li>
+    <li><a href="#" class="nav-item" data-view="hierarchy" id="nav-hierarchy">
+      <span class="nav-icon">🌐</span><span>Hierarchy</span>
+    </a></li>
+    <li><a href="#" class="nav-item" data-view="map" id="nav-map">
+      <span class="nav-icon">🗺️</span><span>Map</span>
+    </a></li>
+  </ul>
+
+  <div class="sidebar-footer">
+    <a href="/docs" target="_blank" class="api-link">
+      <span>📄</span> API Docs
+    </a>
+  </div>
+</nav>
+
+<main class="main-content" id="main-content">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" id="menu-toggle">☰</button>
+      <h1 class="page-title" id="page-title">Overview</h1>
+    </div>
+    <div class="topbar-right">
+      <div class="cache-badge" id="cache-badge">
+        <span class="cache-dot"></span>
+        <span id="cache-label">Live</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="view active" id="view-overview">
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background: linear-gradient(135deg,#6366f1,#8b5cf6)">🔌</div>
+        <div class="kpi-info">
+          <span class="kpi-label">Total Meters</span>
+          <span class="kpi-value" id="kpi-total">—</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background: linear-gradient(135deg,#10b981,#059669)">✅</div>
+        <div class="kpi-info">
+          <span class="kpi-label">Active</span>
+          <span class="kpi-value" id="kpi-active">—</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background: linear-gradient(135deg,#f59e0b,#d97706)">⚙️</div>
+        <div class="kpi-info">
+          <span class="kpi-label">Transformers</span>
+          <span class="kpi-value" id="kpi-dts">—</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background: linear-gradient(135deg,#3b82f6,#2563eb)">🌐</div>
+        <div class="kpi-info">
+          <span class="kpi-label">Zones</span>
+          <span class="kpi-value" id="kpi-zones">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <h2 class="chart-title">Meters by Status</h2>
+        <div class="chart-wrap"><canvas id="chart-status"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h2 class="chart-title">Phase Type Distribution</h2>
+        <div class="chart-wrap"><canvas id="chart-phase"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h2 class="chart-title">Top Manufacturers</h2>
+        <div class="chart-wrap"><canvas id="chart-make"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-meters">
+    <div class="meters-toolbar">
+      <input type="text" id="meter-search" class="search-input" placeholder="🔍  Search by meter ID or serial…" autocomplete="off" />
+      <select id="filter-status" class="filter-select">
+        <option value="">All Statuses</option>
+        <option value="Active">Active</option>
+        <option value="Decommissioned">Decommissioned</option>
+        <option value="Faulty">Faulty</option>
+      </select>
+      <select id="filter-phase" class="filter-select">
+        <option value="">All Phases</option>
+        <option value="single">Single Phase</option>
+        <option value="three">Three Phase</option>
+      </select>
+    </div>
+
+    <div class="table-card">
+      <table class="data-table" id="meters-table">
+        <thead>
+          <tr>
+            <th>Meter ID</th>
+            <th>Serial No</th>
+            <th>Make</th>
+            <th>Phase</th>
+            <th>Status</th>
+            <th>DT Code</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="meters-tbody">
+          <tr><td colspan="7" class="loading-row">Loading meters…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination" id="meters-pagination">
+      <button class="page-btn" id="prev-page" disabled>← Prev</button>
+      <span class="page-info" id="page-info">Page 1</span>
+      <button class="page-btn" id="next-page">Next →</button>
+    </div>
+  </section>
+
+  <section class="view" id="view-consumption">
+    <div class="consumption-header">
+      <input type="text" id="cons-meter-id" class="search-input" placeholder="Enter Meter ID (e.g. J100000)" style="max-width:300px" />
+      <button class="btn-primary" id="cons-fetch-btn">Fetch Data</button>
+    </div>
+
+    <div id="cons-loader" class="loader-msg" style="display:none">⚡ Fetching live data…</div>
+    <div id="cons-error" class="error-msg" style="display:none"></div>
+
+    <div id="cons-content" style="display:none">
+      <div class="cons-meta-row" id="cons-meta"></div>
+      <div class="chart-card" style="margin-top:1rem">
+        <h2 class="chart-title">Energy Consumption (kWh) Over Time</h2>
+        <div class="chart-wrap chart-tall"><canvas id="chart-consumption-kwh"></canvas></div>
+      </div>
+      <div class="chart-card" style="margin-top:1rem">
+        <h2 class="chart-title">Voltage (V) Over Time</h2>
+        <div class="chart-wrap chart-tall"><canvas id="chart-consumption-volt"></canvas></div>
+      </div>
+      <div class="table-card" style="margin-top:1rem">
+        <table class="data-table" id="cons-table">
+          <thead><tr><th>Timestamp</th><th>kWh</th><th>kVAh</th><th>Voltage (V)</th></tr></thead>
+          <tbody id="cons-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-hierarchy">
+    <div id="hier-loader" class="loader-msg">Building hierarchy tree…</div>
+    <div id="hier-content" style="display:none">
+      <div class="hier-summary" id="hier-summary"></div>
+      <div class="hier-tree" id="hier-tree"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-map">
+    <div class="map-toolbar">
+      <select id="map-filter-status" class="filter-select">
+        <option value="">All Statuses</option>
+        <option value="Active">Active</option>
+        <option value="Decommissioned">Decommissioned</option>
+      </select>
+      <span class="map-count" id="map-count">Loading…</span>
+    </div>
+    <div id="meter-map" style="height: calc(100vh - 200px); border-radius:12px; overflow:hidden;"></div>
+  </section>
+
+</main>
+
+<div class="modal-backdrop" id="modal-backdrop" style="display:none">
+  <div class="modal" id="meter-modal">
+    <button class="modal-close" id="modal-close">✕</button>
+    <h2 class="modal-title" id="modal-title">Meter Detail</h2>
+    <div class="modal-body" id="modal-body">Loading…</div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
